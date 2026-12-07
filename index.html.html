@@ -1,0 +1,1338 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Jom Seret Suku Kata - PPKI Tahun 1</title>
+    <!-- Tailwind CSS for modern responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons for kid-friendly UI elements -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts Inter & Fredoka for friendly legible rounded typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            font-family: 'Fredoka', 'Inter', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
+        }
+
+        /* Floating bubble animation for background */
+        @keyframes floatBubble {
+            0% { transform: translateY(105vh) scale(0.8); opacity: 0; }
+            20% { opacity: 0.6; }
+            80% { opacity: 0.6; }
+            100% { transform: translateY(-10vh) scale(1.2); opacity: 0; }
+        }
+
+        .bubble {
+            position: absolute;
+            background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.8), rgba(186, 230, 253, 0.4));
+            border: 2px solid rgba(255, 255, 255, 0.6);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 1;
+            animation: floatBubble 12s infinite linear;
+        }
+
+        /* Subtle idle breathing/wobble animation for cards */
+        @keyframes gentlePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+
+        .pulse-card {
+            animation: gentlePulse 3s infinite ease-in-out;
+        }
+
+        /* Dragging state style */
+        .dragging {
+            opacity: 0.85;
+            transform: scale(1.12) rotate(3deg);
+            z-index: 1000 !important;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25), 0 10px 10px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Dropzone highlight when hovered during drag */
+        .dropzone-active {
+            border-color: #10B981 !important;
+            background-color: #ECFDF5 !important;
+            transform: scale(1.05);
+        }
+
+        /* Shake animation for wrong attempt */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+
+        .shake-anim {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        /* Print styling for Sijil Pencapaian */
+        @media print {
+            body * { visibility: hidden; }
+            #printable-certificate, #printable-certificate * { visibility: visible; }
+            #printable-certificate {
+                position: absolute;
+                left: 0; top: 0;
+                width: 100%; height: 100%;
+                margin: 0; padding: 20px;
+                box-shadow: none !important;
+            }
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-sky-100 via-teal-50 to-emerald-100 min-h-screen flex flex-col justify-between overflow-x-hidden text-slate-800 relative select-none">
+
+    <div id="bubble-container" class="fixed inset-0 overflow-hidden pointer-events-none z-0"></div>
+
+    <!-- MAIN APP CONTAINER -->
+    <div class="relative z-10 flex flex-col min-h-screen w-full max-w-5xl mx-auto p-3 sm:p-6">
+
+        <!-- HEADER TOP NAVIGATION BAR -->
+        <header class="flex justify-between items-center bg-white/80 backdrop-blur-md p-3 sm:p-4 rounded-3xl shadow-lg border-2 border-white/60 mb-4">
+            <div class="flex items-center space-x-3">
+                <button onclick="goToMenu()" class="bg-sky-500 hover:bg-sky-600 text-white font-bold px-3 py-2 sm:px-4 sm:py-2 rounded-2xl shadow transition-all active:scale-95 flex items-center gap-2 text-sm sm:text-base" title="Kembali ke Menu Utama">
+                    <i class="fa-solid fa-house text-lg"></i>
+                    <span class="hidden sm:inline">Menu</span>
+                </button>
+
+                <div class="bg-amber-100 border border-amber-300 px-3 py-1.5 rounded-2xl flex items-center gap-2 text-amber-800 font-bold text-sm sm:text-base">
+                    <i class="fa-solid fa-star text-amber-500 text-lg"></i>
+                    <span id="header-stars">0</span>
+                </div>
+            </div>
+
+            <!-- Language Badge Confirmation (As specified in section 2) -->
+            <button onclick="openLanguageModal()" class="bg-emerald-100 hover:bg-emerald-200 border-2 border-emerald-400 text-emerald-800 font-bold px-3 py-1.5 sm:px-4 sm:py-2 rounded-2xl text-xs sm:text-sm flex items-center gap-2 transition-all">
+                <i class="fa-solid fa-globe text-emerald-600 text-base"></i>
+                <span id="lang-display">Bahasa Melayu (Malaysia)</span>
+            </button>
+
+            <!-- Sound & Voice Controls -->
+            <div class="flex items-center gap-2">
+                <button id="btn-sound-toggle" onclick="toggleAudio()" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold p-2.5 sm:px-4 sm:py-2 rounded-2xl shadow transition-all active:scale-95 flex items-center gap-2 text-sm sm:text-base" title="Pasang/Tutup Audio">
+                    <i id="sound-icon" class="fa-solid fa-volume-high text-lg"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- SCREEN 1: MENU UTAMA -->
+        <main id="screen-menu" class="flex-1 flex flex-col justify-center items-center text-center py-4">
+            <div class="bg-white/90 backdrop-blur-md p-6 sm:p-10 rounded-3xl shadow-2xl border-4 border-sky-300 w-full max-w-2xl transform transition-all">
+                <div class="inline-block bg-sky-100 text-sky-700 px-4 py-1 rounded-full font-bold text-sm mb-3 border border-sky-200">
+                    🧽 TEMA: KEBERSIHAN DAN KESIHATAN 🧼
+                </div>
+
+                <h1 class="text-3xl sm:text-5xl font-extrabold text-sky-600 tracking-wide drop-shadow-sm mb-2">
+                    🌟 JOM SERET SUKU KATA 🌟
+                </h1>
+                <p class="text-slate-600 font-semibold text-lg sm:text-xl mb-6">
+                    Seret suku kata untuk membentuk perkataan!
+                </p>
+
+                <!-- Mascot & Visual Graphic -->
+                <div class="flex justify-center items-center gap-4 my-4 py-2">
+                    <div class="w-20 h-20 sm:w-28 sm:h-28 bg-teal-100 rounded-2xl border-4 border-teal-300 p-2 shadow-inner flex items-center justify-center transform -rotate-3">
+                        <svg class="w-full h-full text-teal-600" viewBox="0 0 100 100">
+                            <!-- Tooth Icon -->
+                            <path fill="currentColor" d="M50 10 C35 10 25 20 25 35 C25 50 30 70 38 88 C40 92 45 92 47 85 C49 78 50 70 50 70 C50 70 51 78 53 85 C55 92 60 92 62 88 C70 70 75 50 75 35 C75 20 65 10 50 10 Z"/>
+                            <circle cx="40" cy="35" r="4" fill="#1e293b"/>
+                            <circle cx="60" cy="35" r="4" fill="#1e293b"/>
+                            <path d="M42 48 Q50 56 58 48" stroke="#1e293b" stroke-width="3" fill="none" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                    <div class="w-20 h-20 sm:w-28 sm:h-28 bg-amber-100 rounded-2xl border-4 border-amber-300 p-2 shadow-inner flex items-center justify-center transform rotate-3">
+                        <svg class="w-full h-full text-amber-600" viewBox="0 0 100 100">
+                            <!-- Toothpaste Tube Icon -->
+                            <rect x="35" y="15" width="30" height="15" rx="3" fill="#64748b"/>
+                            <path d="M25 30 L75 30 L80 85 C80 90 75 95 70 95 L30 95 C25 95 20 90 20 85 Z" fill="#38bdf8"/>
+                            <rect x="30" y="50" width="40" height="20" rx="4" fill="#ffffff"/>
+                            <text x="50" y="64" font-size="12" font-weight="bold" fill="#0284c7" text-anchor="middle">UBAT</text>
+                        </svg>
+                    </div>
+                    <div class="w-20 h-20 sm:w-28 sm:h-28 bg-emerald-100 rounded-2xl border-4 border-emerald-300 p-2 shadow-inner flex items-center justify-center transform -rotate-2">
+                        <svg class="w-full h-full text-emerald-600" viewBox="0 0 100 100">
+                            <!-- Soap Pump -->
+                            <rect x="40" y="10" width="20" height="15" fill="#94a3b8"/>
+                            <path d="M45 15 L25 15 L25 22 L45 22 Z" fill="#64748b"/>
+                            <rect x="25" y="35" width="50" height="55" rx="12" fill="#10b981"/>
+                            <circle cx="50" cy="62" r="14" fill="#ffffff" opacity="0.8"/>
+                            <path d="M45 62 L55 62 M50 57 L50 67" stroke="#10b981" stroke-width="4" stroke-linecap="round"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Menu Navigation Buttons -->
+                <div class="space-y-3 sm:space-y-4 max-w-md mx-auto mt-6">
+                    <button onclick="goToNameInput('game')" class="w-full bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white font-extrabold text-xl sm:text-2xl py-3.5 px-6 rounded-2xl shadow-lg border-b-4 border-emerald-700 transition-all transform hover:-translate-y-0.5 active:translate-y-1 flex items-center justify-center gap-3">
+                        <i class="fa-solid fa-play text-2xl"></i>
+                        <span>MULA PERMAINAN</span>
+                    </button>
+
+                    <button onclick="goToCaraBermain()" class="w-full bg-sky-500 hover:bg-sky-600 active:bg-sky-700 text-white font-extrabold text-xl sm:text-2xl py-3.5 px-6 rounded-2xl shadow-lg border-b-4 border-sky-700 transition-all transform hover:-translate-y-0.5 active:translate-y-1 flex items-center justify-center gap-3">
+                        <i class="fa-solid fa-gamepad text-2xl"></i>
+                        <span>CARA BERMAIN</span>
+                    </button>
+
+                    <button onclick="goToNameInput('practice')" class="w-full bg-amber-500 hover:bg-amber-600 active:bg-amber-700 text-white font-extrabold text-xl sm:text-2xl py-3.5 px-6 rounded-2xl shadow-lg border-b-4 border-amber-700 transition-all transform hover:-translate-y-0.5 active:translate-y-1 flex items-center justify-center gap-3">
+                        <i class="fa-solid fa-book-open text-2xl"></i>
+                        <span>MOD LATIHAN</span>
+                    </button>
+
+                    <button onclick="showCertificateDirect()" class="w-full bg-purple-500 hover:bg-purple-600 active:bg-purple-700 text-white font-extrabold text-xl sm:text-2xl py-3.5 px-6 rounded-2xl shadow-lg border-b-4 border-purple-700 transition-all transform hover:-translate-y-0.5 active:translate-y-1 flex items-center justify-center gap-3">
+                        <i class="fa-solid fa-award text-2xl"></i>
+                        <span>SIJIL PENCAPAIAN</span>
+                    </button>
+                </div>
+            </div>
+        </main>
+
+        <!-- SCREEN 2: INPUT NAMA MURID -->
+        <div id="screen-name-input" class="hidden flex-1 flex flex-col justify-center items-center text-center py-4">
+            <div class="bg-white/95 backdrop-blur-md p-6 sm:p-10 rounded-3xl shadow-2xl border-4 border-emerald-300 w-full max-w-lg">
+                <div class="text-6xl mb-4">👦👧</div>
+                <h2 class="text-2xl sm:text-4xl font-extrabold text-slate-800 mb-3">
+                    SIAPA NAMA KAMU?
+                </h2>
+                <p class="text-slate-600 font-semibold mb-6">
+                    Sila tulis nama kamu untuk rekod dan sijil pencapaian.
+                </p>
+
+                <div class="mb-6">
+                    <label for="student-name-field" class="block text-left text-slate-700 font-bold mb-2">Nama Murid:</label>
+                    <input type="text" id="student-name-field" placeholder="Masukkan nama kamu di sini..." class="w-full px-5 py-4 text-xl sm:text-2xl font-bold border-4 border-sky-300 rounded-2xl focus:outline-none focus:border-sky-500 text-center text-slate-800 bg-sky-50/50 shadow-inner">
+                </div>
+
+                <div id="name-error-msg" class="hidden text-rose-600 font-bold text-lg mb-4 bg-rose-50 p-2 rounded-xl border border-rose-200">
+                    Sila tulis nama kamu dahulu.
+                </div>
+
+                <button onclick="saveNameAndStart()" class="w-full bg-emerald-500 hover:bg-emerald-600 active:bg-emerald-700 text-white font-extrabold text-2xl py-4 px-6 rounded-2xl shadow-lg border-b-4 border-emerald-700 transition-all transform active:translate-y-1 flex items-center justify-center gap-3">
+                    <i class="fa-solid fa-circle-check text-2xl"></i>
+                    <span>SIMPAN & MULA</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- SCREEN 3: CARA BERMAIN -->
+        <div id="screen-instructions" class="hidden flex-1 flex flex-col justify-center items-center py-4">
+            <div class="bg-white/95 backdrop-blur-md p-6 sm:p-8 rounded-3xl shadow-2xl border-4 border-sky-300 w-full max-w-3xl">
+                <div class="flex items-center justify-between border-b-2 border-slate-100 pb-3 mb-4">
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-sky-600 flex items-center gap-2">
+                        🎮 CARA BERMAIN
+                    </h2>
+                    <button onclick="speakText('Lihat gambar. Seret suku kata ke ruang kosong untuk membentuk perkataan.')" class="bg-amber-400 hover:bg-amber-500 text-amber-950 font-bold px-3 py-1.5 rounded-xl text-sm flex items-center gap-2 shadow">
+                        <i class="fa-solid fa-volume-high"></i>
+                        <span>Dengar Arahan</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-left mb-6">
+                    <div class="bg-sky-50 p-4 rounded-2xl border border-sky-200 flex items-center gap-3">
+                        <span class="text-3xl">👀</span>
+                        <div>
+                            <h4 class="font-bold text-sky-800 text-lg">1. Lihat Gambar</h4>
+                            <p class="text-slate-600 text-sm">Kenal pasti gambar objek kebersihan di skrin.</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-teal-50 p-4 rounded-2xl border border-teal-200 flex items-center gap-3">
+                        <span class="text-3xl">🔤</span>
+                        <div>
+                            <h4 class="font-bold text-teal-800 text-lg">2. Lihat Kad Suku Kata</h4>
+                            <p class="text-slate-600 text-sm">Perhatikan pilihan suku kata yang disediakan.</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200 flex items-center gap-3">
+                        <span class="text-3xl">👆</span>
+                        <div>
+                            <h4 class="font-bold text-amber-800 text-lg">3. Seret Kad Suku Kata</h4>
+                            <p class="text-slate-600 text-sm">Tekan dan seret kad menggunakan tetikus atau jari.</p>
+                        </div>
+                    </div>
+
+                    <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-200 flex items-center gap-3">
+                        <span class="text-3xl">🧩</span>
+                        <div>
+                            <h4 class="font-bold text-emerald-800 text-lg">4. Lepaskan Kad</h4>
+                            <p class="text-slate-600 text-sm">Lepaskan di ruang jawapan mengikut urutan betul.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Visual Step-by-Step Demo Box -->
+                <div class="bg-slate-50 p-4 rounded-2xl border-2 border-dashed border-slate-300 text-center mb-6">
+                    <p class="font-bold text-slate-700 mb-2">Contoh Susunan:</p>
+                    <div class="flex items-center justify-center gap-2 sm:gap-4 font-bold text-xl">
+                        <div class="bg-amber-200 text-amber-900 border-2 border-amber-400 px-4 py-2 rounded-xl shadow">[ BE ]</div>
+                        <span class="text-2xl text-slate-400">+</span>
+                        <div class="bg-amber-200 text-amber-900 border-2 border-amber-400 px-4 py-2 rounded-xl shadow">[ RUS ]</div>
+                        <span class="text-2xl text-slate-400">=</span>
+                        <div class="bg-emerald-500 text-white px-5 py-2 rounded-xl shadow-lg border-2 border-emerald-700 font-extrabold">BERUS</div>
+                    </div>
+                </div>
+
+                <div class="flex justify-between items-center">
+                    <button onclick="goToMenu()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-extrabold px-6 py-3 rounded-2xl transition">
+                        ⬅️ KEMBALI
+                    </button>
+                    <button onclick="goToNameInput('game')" class="bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold px-8 py-3 rounded-2xl shadow-lg border-b-4 border-emerald-700 transition">
+                        MULA SEKARANG ➡️
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 4: GAME & PRACTICE ARENA -->
+        <div id="screen-game" class="hidden flex-1 flex flex-col justify-between">
+            
+            <!-- Progress & Stats Top Bar -->
+            <div class="bg-white/90 backdrop-blur-md p-3 sm:p-4 rounded-2xl shadow-md border-2 border-white flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-3">
+                    <span id="question-indicator" class="bg-sky-500 text-white font-extrabold text-base sm:text-lg px-4 py-1.5 rounded-xl shadow">
+                        Soalan 1 / 7
+                    </span>
+                    <span id="mode-badge" class="bg-purple-100 text-purple-800 font-bold text-xs sm:text-sm px-3 py-1 rounded-lg border border-purple-300">
+                        MOD PERMAINAN
+                    </span>
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="flex-1 mx-2 max-w-xs bg-slate-200 h-4 rounded-full overflow-hidden border border-slate-300">
+                    <div id="game-progress-bar" class="bg-gradient-to-r from-teal-400 to-emerald-500 h-full w-0 transition-all duration-500"></div>
+                </div>
+
+                <div class="text-slate-700 font-bold text-sm sm:text-base hidden sm:block">
+                    Murid: <span id="display-student-name" class="text-sky-600">---</span>
+                </div>
+            </div>
+
+            <!-- Main Interactive Playing Stage -->
+            <div class="bg-white/95 backdrop-blur-md rounded-3xl p-4 sm:p-6 shadow-2xl border-4 border-sky-200 flex-1 flex flex-col justify-between items-center relative overflow-hidden">
+
+                <!-- Instruction Banner -->
+                <div class="w-full flex items-center justify-between bg-sky-50 border-2 border-sky-200 rounded-2xl p-3 mb-4">
+                    <p id="instruction-text" class="text-sky-900 font-extrabold text-lg sm:text-2xl text-left">
+                        Seret suku kata untuk membentuk perkataan.
+                    </p>
+                    <button onclick="speakInstruction()" class="bg-amber-400 hover:bg-amber-500 text-amber-950 font-extrabold px-3 py-2 rounded-xl text-sm flex items-center gap-2 shadow shrink-0 active:scale-95 transition">
+                        <i class="fa-solid fa-volume-high text-lg"></i>
+                        <span class="hidden sm:inline">Dengar Lagi</span>
+                    </button>
+                </div>
+
+                <!-- Object Realistic SVG Graphic Display -->
+                <div id="image-container" class="w-48 h-48 sm:w-60 sm:h-60 bg-gradient-to-b from-sky-50 to-teal-50 rounded-3xl border-4 border-teal-200 p-4 shadow-inner flex items-center justify-center relative my-2 pulse-card">
+                    <!-- SVG graphic injected dynamically via JS -->
+                    <div id="svg-target-wrapper" class="w-full h-full flex items-center justify-center"></div>
+                </div>
+
+                <!-- Drop Target Zones Container -->
+                <div class="w-full my-4">
+                    <div class="text-xs sm:text-sm font-bold text-slate-500 uppercase tracking-wider mb-2">Ruang Jawapan:</div>
+                    <div id="dropzones-container" class="flex justify-center items-center gap-3 sm:gap-6 min-h-[90px] sm:min-h-[110px]">
+                        <!-- Dynamic Dropzones injected by JS -->
+                    </div>
+                </div>
+
+                <!-- Scrambled Syllable Cards Choice Pool Container -->
+                <div class="w-full my-2 bg-slate-100/80 p-4 rounded-2xl border-2 border-slate-200">
+                    <div class="text-xs sm:text-sm font-bold text-slate-500 uppercase tracking-wider mb-2">Pilih & Seret Kad Suku Kata:</div>
+                    <div id="syllables-pool-container" class="flex justify-center items-center gap-3 sm:gap-6 flex-wrap min-h-[80px]">
+                        <!-- Dynamic Syllable Cards injected by JS -->
+                    </div>
+                </div>
+
+                <!-- Bottom Stage Control Actions -->
+                <div class="w-full flex justify-between items-center gap-2 mt-4 pt-3 border-t-2 border-slate-100 flex-wrap">
+                    <div class="flex gap-2">
+                        <button onclick="clearCurrentAnswers()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-extrabold px-4 py-2.5 rounded-2xl text-sm sm:text-base flex items-center gap-2 transition active:scale-95 shadow">
+                            <i class="fa-solid fa-broom"></i>
+                            <span>Kosongkan</span>
+                        </button>
+                        <button onclick="giveHint()" class="bg-amber-400 hover:bg-amber-500 text-amber-950 font-extrabold px-4 py-2.5 rounded-2xl text-sm sm:text-base flex items-center gap-2 transition active:scale-95 shadow">
+                            <i class="fa-solid fa-lightbulb"></i>
+                            <span>Petunjuk</span>
+                        </button>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button id="btn-prev-question" onclick="navigateQuestion(-1)" class="bg-sky-100 hover:bg-sky-200 text-sky-800 font-extrabold px-4 py-2.5 rounded-2xl text-sm sm:text-base flex items-center gap-1 transition active:scale-95">
+                            <i class="fa-solid fa-chevron-left"></i>
+                            <span>Sebelum</span>
+                        </button>
+                        <button id="btn-next-question" onclick="navigateQuestion(1)" disabled class="bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-emerald-600 text-white font-extrabold px-6 py-2.5 rounded-2xl text-sm sm:text-base flex items-center gap-1 transition active:scale-95 shadow-lg">
+                            <span>Seterusnya</span>
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- SCREEN 5: RESULTS SCREEN -->
+        <div id="screen-results" class="hidden flex-1 flex flex-col justify-center items-center text-center py-4">
+            <div class="bg-white/95 backdrop-blur-md p-6 sm:p-10 rounded-3xl shadow-2xl border-4 border-emerald-300 w-full max-w-2xl transform transition-all">
+                <div class="text-6xl sm:text-7xl mb-2 animate-bounce">🎉</div>
+                <h1 class="text-3xl sm:text-5xl font-extrabold text-emerald-600 mb-2">
+                    TAHNIAH!
+                </h1>
+                <p class="text-slate-700 text-xl font-bold mb-4">
+                    Nama Murid: <span id="result-student-name" class="text-sky-600 font-extrabold">---</span>
+                </p>
+                <p class="text-slate-600 text-base sm:text-lg mb-6">
+                    Kamu telah selesai menyeret dan menyusun semua suku kata!
+                </p>
+
+                <!-- Stars Earned Display -->
+                <div class="bg-amber-50 border-2 border-amber-300 p-4 rounded-2xl mb-6 flex flex-col items-center justify-center">
+                    <div class="text-sm font-bold text-amber-800 uppercase tracking-wider mb-1">Bintang Diperoleh</div>
+                    <div class="flex items-center justify-center gap-2 text-4xl sm:text-5xl text-amber-500 my-2">
+                        <i class="fa-solid fa-star"></i>
+                        <span id="result-stars-count" class="font-black text-slate-800">7 / 7</span>
+                    </div>
+                    <div id="result-mastery-level" class="text-emerald-700 font-extrabold text-lg sm:text-xl mt-1">
+                        TAHNIAH! Kamu telah menguasai semua perkataan!
+                    </div>
+                </div>
+
+                <!-- Learnt Words List Summary -->
+                <div class="text-left mb-6">
+                    <div class="font-bold text-slate-700 mb-2">Perkataan Yang Dipelajari:</div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                        <div class="bg-sky-100 text-sky-800 font-extrabold p-2 rounded-xl border border-sky-300">GIGI</div>
+                        <div class="bg-sky-100 text-sky-800 font-extrabold p-2 rounded-xl border border-sky-300">BERUS</div>
+                        <div class="bg-sky-100 text-sky-800 font-extrabold p-2 rounded-xl border border-sky-300">UBAT</div>
+                        <div class="bg-sky-100 text-sky-800 font-extrabold p-2 rounded-xl border border-sky-300">SABUN</div>
+                        <div class="bg-sky-100 text-sky-800 font-extrabold p-2 rounded-xl border border-sky-300">MANDI</div>
+                        <div class="bg-sky-100 text-sky-800 font-extrabold p-2 rounded-xl border border-sky-300">CUCI</div>
+                        <div class="bg-sky-100 text-sky-800 font-extrabold p-2 rounded-xl border border-sky-300">MUKA</div>
+                    </div>
+                </div>
+
+                <!-- Results Action Buttons -->
+                <div class="space-y-3 sm:space-y-0 sm:flex sm:gap-4 justify-center">
+                    <button onclick="generateCertificate()" class="w-full sm:w-auto bg-purple-500 hover:bg-purple-600 text-white font-extrabold text-lg px-6 py-3 rounded-2xl shadow-lg border-b-4 border-purple-700 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-award"></i>
+                        <span>SIJIL PENCAPAIAN</span>
+                    </button>
+                    <button onclick="goToMenu()" class="w-full sm:w-auto bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-lg px-6 py-3 rounded-2xl shadow-lg border-b-4 border-sky-700 transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-house"></i>
+                        <span>KEMBALI KE MENU</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- SCREEN 6: SIJIL PENCAPAIAN (CERTIFICATE) -->
+        <div id="screen-certificate" class="hidden flex-1 flex flex-col justify-center items-center py-4">
+            <div id="printable-certificate" class="bg-white p-6 sm:p-10 rounded-3xl shadow-2xl border-8 border-amber-400 w-full max-w-3xl text-center relative overflow-hidden bg-gradient-to-b from-amber-50/50 via-white to-sky-50/50">
+                <!-- Decorative Certificate Borders & Corner Ornaments -->
+                <div class="absolute top-3 left-3 text-3xl text-amber-400">🌟</div>
+                <div class="absolute top-3 right-3 text-3xl text-amber-400">🌟</div>
+                <div class="absolute bottom-3 left-3 text-3xl text-amber-400">🧼</div>
+                <div class="absolute bottom-3 right-3 text-3xl text-amber-400">🪥</div>
+
+                <div class="border-4 border-dashed border-sky-300 p-6 sm:p-8 rounded-2xl">
+                    <div class="text-center mb-4">
+                        <span class="bg-emerald-500 text-white font-black text-sm uppercase px-4 py-1 rounded-full tracking-wider">Aplikasi Digital PPKI</span>
+                        <h1 class="text-3xl sm:text-5xl font-black text-amber-600 tracking-wide mt-2">
+                            🏆 SIJIL PENCAPAIAN 🏆
+                        </h1>
+                        <p class="text-slate-500 font-bold text-sm sm:text-base mt-1">
+                            Dengan ini diperakui bahawa
+                        </p>
+                    </div>
+
+                    <!-- Student Name -->
+                    <div class="my-6 border-b-4 border-sky-400 pb-2 max-w-md mx-auto">
+                        <span id="cert-student-name" class="text-2xl sm:text-4xl font-extrabold text-sky-700 tracking-wide">
+                            [ NAMA MURID ]
+                        </span>
+                    </div>
+
+                    <p class="text-slate-700 font-semibold text-base sm:text-lg mb-4">
+                        telah berjaya menyelesaikan permainan digital interaktif
+                    </p>
+
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mb-2">
+                        "JOM SERET SUKU KATA"
+                    </h2>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left max-w-lg mx-auto bg-slate-50 p-4 rounded-xl border border-slate-200 my-4 text-sm font-semibold">
+                        <div>
+                            <span class="text-slate-500">Tema:</span>
+                            <span class="text-slate-800 font-bold block">Kebersihan & Kesihatan</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-500">Kemahiran:</span>
+                            <span class="text-slate-800 font-bold block">Menyeret & Menyusun Suku Kata</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-500">Pencapaian Bintang:</span>
+                            <span id="cert-stars" class="text-amber-600 font-bold block">⭐ 7 / 7 Bintang</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-500">Tarikh:</span>
+                            <span id="cert-date" class="text-slate-800 font-bold block">--/--/----</span>
+                        </div>
+                    </div>
+
+                    <!-- Hygiene Icons Seal -->
+                    <div class="flex justify-center items-center gap-4 my-4">
+                        <span class="text-3xl">🦷</span>
+                        <span class="text-3xl">🪥</span>
+                        <span class="text-3xl">🧴</span>
+                        <span class="text-3xl">🧽</span>
+                        <span class="text-3xl">✨</span>
+                    </div>
+
+                    <div class="text-emerald-700 font-extrabold text-xl mt-2">
+                        🎉 Tahniah! Kamu Luar Biasa! 🎉
+                    </div>
+                </div>
+            </div>
+
+            <!-- Certificate Control Buttons -->
+            <div class="no-print mt-6 flex flex-wrap gap-4 justify-center">
+                <button onclick="window.print()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-lg px-6 py-3 rounded-2xl shadow-lg border-b-4 border-emerald-700 transition flex items-center gap-2">
+                    <i class="fa-solid fa-print"></i>
+                    <span>CETAK SIJIL</span>
+                </button>
+                <button onclick="goToMenu()" class="bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-lg px-6 py-3 rounded-2xl shadow-lg border-b-4 border-sky-700 transition flex items-center gap-2">
+                    <i class="fa-solid fa-house"></i>
+                    <span>KEMBALI KE MENU</span>
+                </button>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- MODAL 1: LANGUAGE SELECTION CONFIRMATION -->
+    <div id="modal-language" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-md w-full text-center shadow-2xl border-4 border-emerald-400">
+            <h3 class="text-2xl font-extrabold text-slate-800 mb-4 flex items-center justify-center gap-2">
+                <i class="fa-solid fa-globe text-emerald-500"></i>
+                <span>PILIH BAHASA</span>
+            </h3>
+            <p class="text-slate-600 font-semibold mb-6">
+                Permainan ini dikhususkan dalam Bahasa Melayu Malaysia untuk murid PPKI.
+            </p>
+
+            <div class="bg-emerald-50 border-2 border-emerald-400 p-4 rounded-2xl mb-6 flex items-center justify-between">
+                <span class="font-extrabold text-emerald-900 text-lg flex items-center gap-2">
+                    🟢 Bahasa Melayu (Malaysia)
+                </span>
+                <i class="fa-solid fa-circle-check text-emerald-600 text-xl"></i>
+            </div>
+
+            <button onclick="closeLanguageModal()" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-xl py-3 rounded-2xl shadow-lg border-b-4 border-emerald-700 transition">
+                SAHKAN & TERUSKAN
+            </button>
+        </div>
+    </div>
+
+    <!-- MODAL 2: FEEDBACK POPUP (SYABAS / CUBA LAGI) -->
+    <div id="modal-feedback" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 pointer-events-none transition-all">
+        <div id="modal-feedback-card" class="bg-white rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl border-4 border-amber-400 transform scale-90 transition-transform">
+            <div id="feedback-emoji" class="text-6xl mb-2">🎉</div>
+            <h3 id="feedback-title" class="text-3xl font-extrabold text-amber-600 mb-2">SYABAS!</h3>
+            <p id="feedback-msg" class="text-slate-700 font-bold text-lg mb-4">
+                Jawapan kamu betul!
+            </p>
+            <div id="feedback-word" class="bg-emerald-100 border-2 border-emerald-400 text-emerald-800 font-black text-3xl py-2 rounded-2xl mb-4">
+                GIGI
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC ENGINE -->
+    <script>
+        
+        // APP STATE
+        let studentName = "";
+        let currentMode = "game"; // 'game' or 'practice'
+        let currentQuestionIndex = 0;
+        let scoreStars = 0;
+        let audioMuted = false;
+        let hintUsedForCurrent = false;
+
+        // DATA: 7 Hygiene Words with realistic SVG illustrations
+        const hygieneWordsData = [
+            {
+                id: "gigi",
+                word: "GIGI",
+                syllables: ["GI", "GI"],
+                instruction: "Seret suku kata untuk membentuk perkataan GIGI.",
+                altText: "Gambar gigi yang bersih dan berseri",
+                svg: `<svg class="w-full h-full text-teal-500 drop-shadow-md" viewBox="0 0 100 100">
+                        <path fill="currentColor" d="M50 8 C32 8 20 20 20 38 C20 55 26 75 36 92 C39 96 45 95 47 88 C49 80 50 72 50 72 C50 72 51 80 53 88 C55 95 61 96 64 92 C74 75 80 55 80 38 C80 20 68 8 50 8 Z" />
+                        <!-- Sparkles -->
+                        <path fill="#fde047" d="M22 20 L25 25 L30 22 L25 28 L28 33 L23 30 L20 35 L21 29 L16 26 L22 25 Z" />
+                        <path fill="#fde047" d="M75 22 L77 26 L81 24 L77 28 L79 32 L75 29 L72 33 L73 28 L69 26 L74 25 Z" />
+                        <!-- Eyes and Smile -->
+                        <circle cx="38" cy="38" r="4" fill="#1e293b"/>
+                        <circle cx="62" cy="38" r="4" fill="#1e293b"/>
+                        <circle cx="40" cy="36" r="1.5" fill="#ffffff"/>
+                        <circle cx="64" cy="36" r="1.5" fill="#ffffff"/>
+                        <path d="M40 50 Q50 60 60 50" stroke="#1e293b" stroke-width="4" fill="none" stroke-linecap="round"/>
+                        <!-- Blush -->
+                        <ellipse cx="30" cy="46" rx="4" ry="2.5" fill="#f43f5e" opacity="0.4"/>
+                        <ellipse cx="70" cy="46" rx="4" ry="2.5" fill="#f43f5e" opacity="0.4"/>
+                      </svg>`
+            },
+            {
+                id: "berus",
+                word: "BERUS",
+                syllables: ["BE", "RUS"],
+                instruction: "Seret suku kata untuk membentuk perkataan BERUS.",
+                altText: "Gambar berus gigi yang realistik",
+                svg: `<svg class="w-full h-full drop-shadow-md" viewBox="0 0 100 100">
+                        <!-- Handle -->
+                        <path d="M15 80 C10 85 15 92 22 88 L75 35 C80 30 78 22 70 25 Z" fill="#0284c7" />
+                        <path d="M17 82 C14 86 17 90 22 87 L45 64 C42 60 38 56 35 54 Z" fill="#38bdf8" />
+                        <!-- Bristle Head Base -->
+                        <path d="M68 23 L85 10 C88 8 92 12 90 15 L78 30 Z" fill="#e2e8f0" />
+                        <!-- Bristles -->
+                        <path d="M72 18 L76 10 M75 20 L79 12 M78 22 L82 14 M81 24 L85 16 M84 26 L88 18" stroke="#10b981" stroke-width="3" stroke-linecap="round" />
+                        <!-- Foam Bubbles -->
+                        <circle cx="82" cy="12" r="5" fill="#ffffff" opacity="0.9"/>
+                        <circle cx="88" cy="18" r="4" fill="#ffffff" opacity="0.9"/>
+                        <circle cx="76" cy="10" r="3" fill="#ffffff" opacity="0.9"/>
+                      </svg>`
+            },
+            {
+                id: "ubat",
+                word: "UBAT",
+                syllables: ["U", "BAT"],
+                instruction: "Seret suku kata untuk membentuk perkataan UBAT.",
+                // CRITICAL REQUIREMENT: Realistical Toothpaste Tube Graphic ONLY (Not pills or bottles)
+                altText: "Gambar ubat gigi atau toothpaste dalam bentuk tiub",
+                svg: `<svg class="w-full h-full drop-shadow-md" viewBox="0 0 100 100">
+                        <!-- Screw Cap -->
+                        <rect x="36" y="12" width="28" height="14" rx="3" fill="#475569" />
+                        <rect x="38" y="24" width="24" height="4" fill="#94a3b8" />
+                        <!-- Tube Shoulder -->
+                        <path d="M38 28 L62 28 L72 38 L28 38 Z" fill="#0284c7" />
+                        <!-- Main Tube Body -->
+                        <path d="M28 38 L72 38 L78 86 C78 90 72 92 65 92 L35 92 C28 92 22 90 22 86 Z" fill="#38bdf8" />
+                        <!-- Crimped Bottom Edge -->
+                        <rect x="22" y="88" width="56" height="5" rx="1" fill="#0284c7" />
+                        <!-- Toothpaste Label Badge -->
+                        <rect x="30" y="48" width="40" height="28" rx="6" fill="#ffffff" />
+                        <!-- Wave Decoration -->
+                        <path d="M30 62 Q40 54 50 62 T70 62 L70 72 L30 72 Z" fill="#10b981" />
+                        <text x="50" y="58" font-size="10" font-weight="extrabold" fill="#0369a1" text-anchor="middle">UBAT GIGI</text>
+                        <!-- Sparkles -->
+                        <path fill="#fde047" d="M80 40 L82 44 L86 42 L82 46 L84 50 L80 47 L76 50 L78 46 L74 42 L78 44 Z" />
+                      </svg>`
+            },
+            {
+                id: "sabun",
+                word: "SABUN",
+                syllables: ["SA", "BUN"],
+                instruction: "Seret suku kata untuk membentuk perkataan SABUN.",
+                altText: "Gambar sabun dalam botol pam yang realistik",
+                svg: `<svg class="w-full h-full drop-shadow-md" viewBox="0 0 100 100">
+                        <!-- Pump Nozzle -->
+                        <path d="M50 8 L30 8 C28 8 28 14 30 14 L46 14 L46 22 L54 22 L54 14 L50 14 Z" fill="#475569" />
+                        <!-- Bottle Neck -->
+                        <rect x="44" y="22" width="12" height="12" fill="#cbd5e1" />
+                        <!-- Bottle Body -->
+                        <rect x="24" y="34" width="52" height="58" rx="16" fill="#10b981" />
+                        <!-- Liquid level highlight -->
+                        <path d="M24 50 Q50 56 76 50 L76 76 C76 85 68 92 58 92 L42 92 C32 92 24 85 24 76 Z" fill="#059669" />
+                        <!-- Label -->
+                        <rect x="32" y="52" width="36" height="24" rx="6" fill="#ffffff" opacity="0.9" />
+                        <circle cx="50" cy="64" r="7" fill="#38bdf8" />
+                        <path d="M47 64 L53 64 M50 61 L50 67" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>
+                        <!-- Soap Bubbles Floating -->
+                        <circle cx="18" cy="30" r="7" fill="#bae6fd" opacity="0.7" stroke="#38bdf8" stroke-width="1"/>
+                        <circle cx="28" cy="18" r="5" fill="#bae6fd" opacity="0.7" stroke="#38bdf8" stroke-width="1"/>
+                        <circle cx="82" cy="36" r="8" fill="#bae6fd" opacity="0.7" stroke="#38bdf8" stroke-width="1"/>
+                      </svg>`
+            },
+            {
+                id: "mandi",
+                word: "MANDI",
+                syllables: ["MAN", "DI"],
+                instruction: "Seret suku kata untuk membentuk perkataan MANDI.",
+                altText: "Gambar aktiviti mandi pancuran air",
+                svg: `<svg class="w-full h-full drop-shadow-md" viewBox="0 0 100 100">
+                        <!-- Shower Pipe -->
+                        <path d="M10 20 L45 20 C55 20 60 25 60 35 L60 40" stroke="#64748b" stroke-width="8" fill="none" stroke-linecap="round" />
+                        <!-- Shower Head -->
+                        <path d="M48 40 L72 40 L65 52 L55 52 Z" fill="#475569" />
+                        <!-- Water Drops -->
+                        <path d="M52 58 L52 66 M60 58 L60 68 M68 58 L68 64" stroke="#0284c7" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 4" />
+                        <path d="M48 70 L48 80 M56 72 L56 84 M64 70 L64 82" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 4" />
+                        <!-- Cute Rubber Duck -->
+                        <path d="M22 75 C22 68 30 68 35 72 C40 68 50 72 50 82 C50 88 42 92 32 92 C22 92 22 82 22 75 Z" fill="#facc15" />
+                        <circle cx="28" cy="73" r="2.5" fill="#1e293b" />
+                        <path d="M20 75 Q14 76 18 80 Z" fill="#f97316" />
+                      </svg>`
+            },
+            {
+                id: "cuci",
+                word: "CUCI",
+                syllables: ["CU", "CI"],
+                instruction: "Seret suku kata untuk membentuk perkataan CUCI.",
+                altText: "Gambar mencuci tangan dengan sabun dan air",
+                svg: `<svg class="w-full h-full drop-shadow-md" viewBox="0 0 100 100">
+                        <!-- Faucet -->
+                        <path d="M50 10 L50 25 C50 30 45 32 38 32 L35 32" stroke="#64748b" stroke-width="8" fill="none" stroke-linecap="round"/>
+                        <!-- Water Stream -->
+                        <path d="M35 34 L35 75" stroke="#38bdf8" stroke-width="6" opacity="0.8" stroke-linecap="round"/>
+                        <!-- Clean Hands Illustration -->
+                        <path d="M20 70 C25 60 40 60 45 72 C48 80 40 88 30 88 C20 88 15 80 20 70 Z" fill="#fde047" opacity="0.3"/>
+                        <path d="M28 65 C32 55 50 58 52 68 C54 78 45 85 35 85" stroke="#f97316" stroke-width="6" fill="none" stroke-linecap="round"/>
+                        <path d="M40 70 C45 60 62 62 62 72 C62 80 52 86 42 84" stroke="#f97316" stroke-width="6" fill="none" stroke-linecap="round"/>
+                        <!-- Sparkles & Soap Foam -->
+                        <circle cx="55" cy="62" r="6" fill="#ffffff" opacity="0.9"/>
+                        <circle cx="32" cy="58" r="5" fill="#ffffff" opacity="0.9"/>
+                        <circle cx="46" cy="54" r="7" fill="#ffffff" opacity="0.9"/>
+                        <path fill="#fde047" d="M72 40 L74 44 L78 42 L74 46 L76 50 L72 47 L68 50 L70 46 L66 42 L70 44 Z" />
+                      </svg>`
+            },
+            {
+                id: "muka",
+                word: "MUKA",
+                syllables: ["MU", "KA"],
+                instruction: "Seret suku kata untuk membentuk perkataan MUKA.",
+                altText: "Gambar muka murid yang bersih dan gembira",
+                svg: `<svg class="w-full h-full drop-shadow-md" viewBox="0 0 100 100">
+                        <!-- Hair background -->
+                        <path d="M20 45 C20 18 80 18 80 45 Z" fill="#1e293b" />
+                        <!-- Face Base -->
+                        <circle cx="50" cy="52" r="30" fill="#fde047" />
+                        <!-- Hair Fringe -->
+                        <path d="M24 40 Q38 48 50 38 Q62 48 76 40 C75 25 65 20 50 20 C35 20 25 25 24 40 Z" fill="#1e293b" />
+                        <!-- Eyes -->
+                        <circle cx="38" cy="50" r="4" fill="#1e293b" />
+                        <circle cx="62" cy="50" r="4" fill="#1e293b" />
+                        <circle cx="39" cy="48" r="1.5" fill="#ffffff" />
+                        <circle cx="63" cy="48" r="1.5" fill="#ffffff" />
+                        <!-- Happy Smile -->
+                        <path d="M40 62 Q50 72 60 62" stroke="#1e293b" stroke-width="4" fill="none" stroke-linecap="round" />
+                        <!-- Clean Sparkle Cheeks -->
+                        <ellipse cx="30" cy="58" rx="4" ry="2.5" fill="#f43f5e" opacity="0.4"/>
+                        <ellipse cx="70" cy="58" rx="4" ry="2.5" fill="#f43f5e" opacity="0.4"/>
+                        <path fill="#38bdf8" d="M82 25 L84 29 L88 27 L84 31 L86 35 L82 32 L78 35 L80 31 L76 27 L80 29 Z" />
+                      </svg>`
+            }
+        ];
+
+        // Web Audio API Sound Generator for reliable browser audio without external links
+        let audioCtx = null;
+
+        function initAudioContext() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) {
+                    audioCtx = new AudioContext();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSFX(type) {
+            if (audioMuted) return;
+            initAudioContext();
+            if (!audioCtx) return;
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'pop') {
+                // Short soft click/pop when dragging
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(300, now);
+                osc.frequency.exponentialRampToValueAtTime(600, now + 0.08);
+                gain.gain.setValueAtTime(0.3, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.08);
+
+            } else if (type === 'correct') {
+                // Ascending melodic chime (C5 - E5 - G5 - C6)
+                const freqs = [523.25, 659.25, 783.99, 1046.50];
+                freqs.forEach((f, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(f, now + idx * 0.09);
+                    gain.gain.setValueAtTime(0, now + idx * 0.09);
+                    gain.gain.linearRampToValueAtTime(0.4, now + idx * 0.09 + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.3);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.09);
+                    osc.stop(now + idx * 0.09 + 0.3);
+                });
+
+            } else if (type === 'wrong') {
+                // Soft non-punitive wobble tone
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.linearRampToValueAtTime(180, now + 0.2);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.25);
+
+            } else if (type === 'fanfare') {
+                // Celebration fanfare sound
+                const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+                notes.forEach((f, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(f, now + i * 0.12);
+                    gain.gain.setValueAtTime(0.3, now + i * 0.12);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.4);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + i * 0.12);
+                    osc.stop(now + i * 0.12 + 0.4);
+                });
+            }
+        }
+
+        function speakText(text) {
+            if (audioMuted) return;
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel(); // Stop ongoing speech
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'ms-MY';
+                utterance.rate = 0.85; // Slightly slower for PPKI pupils
+                utterance.pitch = 1.1;  // Cheerful kid-friendly pitch
+                
+                // Fallback attempt for Malay voices
+                const voices = window.speechSynthesis.getVoices();
+                const msVoice = voices.find(v => v.lang.includes('ms') || v.lang.includes('id'));
+                if (msVoice) {
+                    utterance.voice = msVoice;
+                }
+                
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function toggleAudio() {
+            audioMuted = !audioMuted;
+            const icon = document.getElementById('sound-icon');
+            const btn = document.getElementById('btn-sound-toggle');
+            if (audioMuted) {
+                icon.className = 'fa-solid fa-volume-xmark text-lg';
+                btn.classList.replace('bg-indigo-500', 'bg-slate-400');
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            } else {
+                icon.className = 'fa-solid fa-volume-high text-lg';
+                btn.classList.replace('bg-slate-400', 'bg-indigo-500');
+                playSFX('pop');
+                speakText("Audio diaktifkan.");
+            }
+        }
+
+        function hideAllScreens() {
+            const screens = ['screen-menu', 'screen-name-input', 'screen-instructions', 'screen-game', 'screen-results', 'screen-certificate'];
+            screens.forEach(s => {
+                const el = document.getElementById(s);
+                if (el) el.classList.add('hidden');
+            });
+        }
+
+        function goToMenu() {
+            hideAllScreens();
+            document.getElementById('screen-menu').classList.remove('hidden');
+            playSFX('pop');
+        }
+
+        function goToNameInput(mode) {
+            currentMode = mode;
+            hideAllScreens();
+            document.getElementById('screen-name-input').classList.remove('hidden');
+            document.getElementById('student-name-field').focus();
+            playSFX('pop');
+            speakText("Siapa nama kamu? Sila tulis nama kamu.");
+        }
+
+        function goToCaraBermain() {
+            hideAllScreens();
+            document.getElementById('screen-instructions').classList.remove('hidden');
+            playSFX('pop');
+            speakText("Lihat gambar. Seret suku kata ke ruang kosong untuk membentuk perkataan.");
+        }
+
+        function saveNameAndStart() {
+            const input = document.getElementById('student-name-field').value.trim();
+            const errEl = document.getElementById('name-error-msg');
+
+            if (!input) {
+                errEl.classList.remove('hidden');
+                playSFX('wrong');
+                speakText("Sila tulis nama kamu dahulu.");
+                return;
+            }
+
+            errEl.classList.add('hidden');
+            studentName = input;
+            document.getElementById('display-student-name').textContent = studentName;
+            
+            // Reset game state
+            currentQuestionIndex = 0;
+            scoreStars = 0;
+            updateStarsDisplay();
+
+            hideAllScreens();
+            document.getElementById('screen-game').classList.remove('hidden');
+            loadQuestion(currentQuestionIndex);
+        }
+
+        function updateStarsDisplay() {
+            document.getElementById('header-stars').textContent = scoreStars;
+        }
+
+        function openLanguageModal() {
+            document.getElementById('modal-language').classList.remove('hidden');
+            playSFX('pop');
+            speakText("Bahasa yang dipilih ialah Bahasa Melayu Malaysia.");
+        }
+
+        function closeLanguageModal() {
+            document.getElementById('modal-language').classList.add('hidden');
+            playSFX('pop');
+        }
+
+        let currentAnswers = [];
+        let targetWordData = null;
+
+        function loadQuestion(index) {
+            if (index < 0 || index >= hygieneWordsData.length) return;
+
+            currentQuestionIndex = index;
+            targetWordData = hygieneWordsData[index];
+            hintUsedForCurrent = false;
+
+            // UI updates
+            document.getElementById('question-indicator').textContent = `Soalan ${index + 1} / ${hygieneWordsData.length}`;
+            document.getElementById('instruction-text').textContent = targetWordData.instruction;
+            document.getElementById('mode-badge').textContent = (currentMode === 'practice') ? 'MOD LATIHAN' : 'MOD PERMAINAN';
+
+            // Progress bar update
+            const progressPercent = ((index + 1) / hygieneWordsData.length) * 100;
+            document.getElementById('game-progress-bar').style.width = `${progressPercent}%`;
+
+            // Navigation button states
+            document.getElementById('btn-prev-question').disabled = (index === 0);
+            document.getElementById('btn-next-question').disabled = true; // disabled until solved
+
+            // Render SVG Graphic
+            const svgWrapper = document.getElementById('svg-target-wrapper');
+            svgWrapper.innerHTML = targetWordData.svg;
+            svgWrapper.setAttribute('aria-label', targetWordData.altText);
+
+            // Setup Dropzones
+            const dropContainer = document.getElementById('dropzones-container');
+            dropContainer.innerHTML = '';
+            currentAnswers = new Array(targetWordData.syllables.length).fill(null);
+
+            targetWordData.syllables.forEach((syl, i) => {
+                const zone = document.createElement('div');
+                zone.className = `dropzone border-4 border-dashed border-sky-300 bg-sky-50/50 rounded-2xl w-28 sm:w-36 h-20 sm:h-24 flex items-center justify-center transition-all relative shadow-inner`;
+                zone.dataset.slotIndex = i;
+
+                // Slot placeholder guide text
+                const placeholder = document.createElement('span');
+                placeholder.className = "text-slate-300 text-2xl font-bold pointer-events-none";
+                placeholder.textContent = `[ ${i + 1} ]`;
+                zone.appendChild(placeholder);
+
+                dropContainer.appendChild(zone);
+            });
+
+            // Prepare Scrambled Syllable Pool
+            const poolContainer = document.getElementById('syllables-pool-container');
+            poolContainer.innerHTML = '';
+
+            // Copy and shuffle syllables for standard testing
+            let shuffledSyllables = [...targetWordData.syllables];
+            // If length is 2 and cards are not identical, reverse order to scramble
+            if (shuffledSyllables.length === 2 && shuffledSyllables[0] !== shuffledSyllables[1]) {
+                shuffledSyllables.reverse();
+            }
+
+            shuffledSyllables.forEach((sylText, sylIdx) => {
+                const card = document.createElement('div');
+                card.className = `syllable-card bg-amber-300 hover:bg-amber-400 active:bg-amber-500 border-4 border-amber-500 text-amber-950 text-2xl sm:text-4xl font-black rounded-2xl px-5 py-3 shadow-lg cursor-grab active:cursor-grabbing transition-transform flex items-center justify-center touch-none select-none`;
+                card.textContent = sylText;
+                card.dataset.syllable = sylText;
+                card.dataset.cardId = `card-${index}-${sylIdx}-${sylText}`;
+
+                // Attach Drag/Touch Event Handlers
+                attachDragListeners(card);
+
+                poolContainer.appendChild(card);
+            });
+
+            // Announce question via voice
+            speakInstruction();
+        }
+
+        function speakInstruction() {
+            if (targetWordData) {
+                speakText(targetWordData.instruction);
+            }
+        }
+
+        // Pointer events implementation for smooth cross-device drag & drop
+        let activeDraggedElement = null;
+        let dragGhostElement = null;
+        let touchOffsetX = 0;
+        let touchOffsetY = 0;
+
+        function attachDragListeners(card) {
+            card.addEventListener('pointerdown', onPointerDown);
+        }
+
+        function onPointerDown(e) {
+            e.preventDefault();
+            initAudioContext();
+            playSFX('pop');
+
+            activeDraggedElement = e.currentTarget;
+
+            const rect = activeDraggedElement.getBoundingClientRect();
+            touchOffsetX = e.clientX - rect.left;
+            touchOffsetY = e.clientY - rect.top;
+
+            // Create floating ghost element for dragging
+            dragGhostElement = activeDraggedElement.cloneNode(true);
+            dragGhostElement.classList.add('dragging', 'fixed', 'pointer-events-none');
+            dragGhostElement.style.width = `${rect.width}px`;
+            dragGhostElement.style.height = `${rect.height}px`;
+            dragGhostElement.style.left = `${e.clientX - touchOffsetX}px`;
+            dragGhostElement.style.top = `${e.clientY - touchOffsetY}px`;
+            document.body.appendChild(dragGhostElement);
+
+            activeDraggedElement.style.opacity = '0.3';
+
+            window.addEventListener('pointermove', onPointerMove);
+            window.addEventListener('pointerup', onPointerUp);
+            window.addEventListener('pointercancel', onPointerUp);
+        }
+
+        function onPointerMove(e) {
+            if (!dragGhostElement) return;
+            e.preventDefault();
+
+            dragGhostElement.style.left = `${e.clientX - touchOffsetX}px`;
+            dragGhostElement.style.top = `${e.clientY - touchOffsetY}px`;
+
+            // Highlight dropzone if overlapping
+            const dropzones = document.querySelectorAll('.dropzone');
+            dropzones.forEach(zone => {
+                const zRect = zone.getBoundingClientRect();
+                if (e.clientX >= zRect.left && e.clientX <= zRect.right &&
+                    e.clientY >= zRect.top && e.clientY <= zRect.bottom) {
+                    zone.classList.add('dropzone-active');
+                } else {
+                    zone.classList.remove('dropzone-active');
+                }
+            });
+        }
+
+        function onPointerUp(e) {
+            if (!activeDraggedElement || !dragGhostElement) return;
+
+            window.removeEventListener('pointermove', onPointerMove);
+            window.removeEventListener('pointerup', onPointerUp);
+            window.removeEventListener('pointercancel', onPointerUp);
+
+            // Find dropzone under cursor
+            const dropzones = document.querySelectorAll('.dropzone');
+            let targetDropzone = null;
+
+            dropzones.forEach(zone => {
+                zone.classList.remove('dropzone-active');
+                const zRect = zone.getBoundingClientRect();
+                if (e.clientX >= zRect.left && e.clientX <= zRect.right &&
+                    e.clientY >= zRect.top && e.clientY <= zRect.bottom) {
+                    targetDropzone = zone;
+                }
+            });
+
+            if (targetDropzone) {
+                handleDrop(activeDraggedElement, targetDropzone);
+            } else {
+                // Snap back to pool if dropped outside
+                activeDraggedElement.style.opacity = '1';
+                playSFX('wrong');
+            }
+
+            if (dragGhostElement && dragGhostElement.parentNode) {
+                dragGhostElement.parentNode.removeChild(dragGhostElement);
+            }
+            dragGhostElement = null;
+            activeDraggedElement = null;
+        }
+
+        function handleDrop(cardEl, dropzoneEl) {
+            const slotIdx = parseInt(dropzoneEl.dataset.slotIndex);
+            const syllablePlaced = cardEl.dataset.syllable;
+            const expectedSyllable = targetWordData.syllables[slotIdx];
+
+            // Check if slot is already occupied
+            if (currentAnswers[slotIdx] !== null) {
+                // Restore existing placed card back to pool
+                const existingCardId = currentAnswers[slotIdx].cardId;
+                const pool = document.getElementById('syllables-pool-container');
+                const cardsInDom = document.querySelectorAll('.syllable-card');
+                cardsInDom.forEach(c => {
+                    if (c.dataset.cardId === existingCardId) {
+                        c.style.opacity = '1';
+                        pool.appendChild(c);
+                    }
+                });
+            }
+
+            if (syllablePlaced === expectedSyllable) {
+                // CORRECT DROP
+                playSFX('correct');
+                currentAnswers[slotIdx] = {
+                    syllable: syllablePlaced,
+                    cardId: cardEl.dataset.cardId
+                };
+
+                // Move card visually inside dropzone
+                dropzoneEl.innerHTML = ''; // clear placeholder text
+                cardEl.style.opacity = '1';
+                cardEl.classList.remove('bg-amber-300', 'border-amber-500');
+                cardEl.classList.add('bg-emerald-400', 'border-emerald-600', 'text-white');
+                dropzoneEl.appendChild(cardEl);
+                dropzoneEl.classList.add('border-emerald-500', 'bg-emerald-50');
+
+                checkWordCompletion();
+
+            } else {
+                // INCORRECT DROP
+                playSFX('wrong');
+                cardEl.style.opacity = '1';
+
+                // Visual shake feedback on dropzone
+                dropzoneEl.classList.add('shake-anim');
+                setTimeout(() => dropzoneEl.classList.remove('shake-anim'), 400);
+
+                // Non-punitive feedback toast
+                showToastFeedback("😊 Cuba lagi", "Lihat gambar dan susun suku kata.");
+                speakText("Cuba lagi. Lihat gambar dan susun suku kata.");
+            }
+        }
+
+        function checkWordCompletion() {
+            // Check if all slots are filled with correct syllables
+            const isComplete = currentAnswers.every((ans, i) => ans && ans.syllable === targetWordData.syllables[i]);
+
+            if (isComplete) {
+                playSFX('fanfare');
+
+                // Award Star
+                if (!hintUsedForCurrent || currentMode === 'practice') {
+                    scoreStars++;
+                } else {
+                    // Even with hint, award learning star (Section 15)
+                    scoreStars++;
+                }
+                updateStarsDisplay();
+
+                // Enable Next Question Button
+                document.getElementById('btn-next-question').disabled = false;
+
+                // Speech announcement
+                speakText(`Syabas! Kamu telah membentuk perkataan ${targetWordData.word}.`);
+
+                // Show praise popup
+                showPraiseModal(targetWordData.word);
+            }
+        }
+
+        function clearCurrentAnswers() {
+            playSFX('pop');
+            loadQuestion(currentQuestionIndex);
+        }
+
+        function giveHint() {
+            playSFX('pop');
+            hintUsedForCurrent = true;
+
+            // Find first empty slot
+            const emptySlotIdx = currentAnswers.findIndex(a => a === null);
+            if (emptySlotIdx !== -1) {
+                const targetSyl = targetWordData.syllables[emptySlotIdx];
+                const poolCards = document.querySelectorAll('#syllables-pool-container .syllable-card');
+                
+                poolCards.forEach(card => {
+                    if (card.dataset.syllable === targetSyl) {
+                        // Highlight matching card and target dropzone with glowing outline
+                        card.classList.add('ring-4', 'ring-amber-400', 'scale-105');
+                        const targetZone = document.querySelector(`.dropzone[data-slot-index="${emptySlotIdx}"]`);
+                        if (targetZone) targetZone.classList.add('ring-4', 'ring-emerald-400');
+
+                        speakText(`Petunjuk: Suku kata ${targetSyl} untuk ruang nombor ${emptySlotIdx + 1}.`);
+
+                        setTimeout(() => {
+                            card.classList.remove('ring-4', 'ring-amber-400', 'scale-105');
+                            if (targetZone) targetZone.classList.remove('ring-4', 'ring-emerald-400');
+                        }, 2500);
+                    }
+                });
+            }
+        }
+
+        function navigateQuestion(direction) {
+            playSFX('pop');
+            const nextIdx = currentQuestionIndex + direction;
+
+            if (nextIdx >= hygieneWordsData.length) {
+                // Game Finished - Go to Results Screen
+                showResultsScreen();
+            } else if (nextIdx >= 0) {
+                loadQuestion(nextIdx);
+            }
+        }
+
+        function showToastFeedback(title, msg) {
+            const modal = document.getElementById('modal-feedback');
+            const card = document.getElementById('modal-feedback-card');
+            
+            document.getElementById('feedback-emoji').textContent = "😊";
+            document.getElementById('feedback-title').textContent = title;
+            document.getElementById('feedback-msg').textContent = msg;
+            document.getElementById('feedback-word').classList.add('hidden');
+
+            modal.classList.remove('hidden');
+            card.classList.remove('scale-90');
+            card.classList.add('scale-100');
+
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 1800);
+        }
+
+        function showPraiseModal(word) {
+            const modal = document.getElementById('modal-feedback');
+            const card = document.getElementById('modal-feedback-card');
+
+            document.getElementById('feedback-emoji').textContent = "🎉";
+            document.getElementById('feedback-title').textContent = "SYABAS!";
+            document.getElementById('feedback-msg').textContent = `Betul! Kamu telah membentuk perkataan:`;
+            
+            const wordEl = document.getElementById('feedback-word');
+            wordEl.textContent = word;
+            wordEl.classList.remove('hidden');
+
+            modal.classList.remove('hidden');
+            card.classList.remove('scale-90');
+            card.classList.add('scale-100');
+
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 2200);
+        }
+
+        function showResultsScreen() {
+            hideAllScreens();
+            document.getElementById('screen-results').classList.remove('hidden');
+            playSFX('fanfare');
+
+            document.getElementById('result-student-name').textContent = studentName || "Murid Cemerlang";
+            document.getElementById('result-stars-count').textContent = `${scoreStars} / ${hygieneWordsData.length}`;
+
+            // Determine Mastery Level (Section 16)
+            const levelEl = document.getElementById('result-mastery-level');
+            if (scoreStars >= 7) {
+                levelEl.textContent = "TAHNIAH! Kamu telah menguasai semua perkataan! 🌟";
+            } else if (scoreStars >= 5) {
+                levelEl.textContent = "Hebat! Kamu hampir berjaya menyusun semua perkataan! 👍";
+            } else if (scoreStars >= 3) {
+                levelEl.textContent = "Bagus! Kamu sedang belajar menyusun suku kata! 😊";
+            } else {
+                levelEl.textContent = "Mari cuba lagi! Kamu boleh belajar sedikit demi sedikit! 💪";
+            }
+
+            speakText(`Tahniah ${studentName}! Kamu telah selesai menyeret dan menyusun semua suku kata.`);
+        }
+
+        function generateCertificate() {
+            hideAllScreens();
+            document.getElementById('screen-certificate').classList.remove('hidden');
+            playSFX('fanfare');
+
+            document.getElementById('cert-student-name').textContent = studentName || "MURID PPKI";
+            document.getElementById('cert-stars').textContent = `⭐ ${scoreStars} / ${hygieneWordsData.length} Bintang`;
+            
+            // Format current date
+            const today = new Date();
+            const dateStr = `${today.getDate()}/${today.getMonth() + 1}/${today.getFullYear()}`;
+            document.getElementById('cert-date').textContent = dateStr;
+
+            speakText("Ini sijil pencapaian kamu. Tahniah!");
+        }
+
+        function showCertificateDirect() {
+            if (!studentName) {
+                goToNameInput('game');
+            } else {
+                generateCertificate();
+            }
+        }
+
+        function createBackgroundBubbles() {
+            const container = document.getElementById('bubble-container');
+            const bubbleCount = 15;
+
+            for (let i = 0; i < bubbleCount; i++) {
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble';
+                
+                const size = Math.random() * 40 + 20; // 20px to 60px
+                bubble.style.width = `${size}px`;
+                bubble.style.height = `${size}px`;
+                
+                bubble.style.left = `${Math.random() * 100}%`;
+                bubble.style.animationDelay = `${Math.random() * 10}s`;
+                bubble.style.animationDuration = `${8 + Math.random() * 8}s`;
+
+                container.appendChild(bubble);
+            }
+        }
+
+        // Initialize App on Window Load
+        window.onload = function() {
+            createBackgroundBubbles();
+            // Default language confirmed Bahasa Melayu (Malaysia)
+            console.log("Jom Seret Suku Kata initialized for PPKI Year 1.");
+        };
+    </script>
+</body>
+</html>
